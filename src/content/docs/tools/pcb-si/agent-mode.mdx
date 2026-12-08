@@ -1,0 +1,131 @@
+---
+title: Agent mode (Beta) · Agent 模式
+description: Let Claude Code or Codex drive PCB SI through a local MCP connection — load a board, solve a channel and collect results with SHA-256 evidence.
+---
+
+import Link from '../../../../components/Link.astro';
+import ManualShot from '../../../../components/ManualShot.astro';
+
+:::caution[Beta — not included in the trial · Beta，目前未開放於試用版]
+Agent mode is a Beta feature in v1.1.6. It is used in-house and is not included in the trial or the standard licensed build. <Link to="/tools/pcb-si/support/">Contact us</Link> if you need it.
+
+<span lang="zh-Hant">Agent 模式是 v1.1.6 的 Beta 功能，目前自用，未開放於試用版，也不在一般授權版內。有需求請聯絡：<Link to="/tools/pcb-si/support/">聯絡支援</Link>。</span>
+:::
+
+## What it is · 是什麼
+
+Agent mode lets **Claude Code** or **Codex** operate PCB SI through a local MCP connection. The Agent plans, submits, polls and collects results; PCB SI itself loads the board, cuts, solves and runs TDR or eye analysis, and returns every output with its SHA-256.
+
+<p class="zh" lang="zh-Hant">Agent 模式讓 **Claude Code** 或 **Codex** 透過本機 MCP 連線操作 PCB SI。Agent 只負責建立計畫、提交、查進度與取結果；載板、裁切、求解、TDR、眼圖都由 PCB SI 自己執行，每個產物都附 SHA-256。</p>
+
+| Use it when · 適用情境 | Operations · 用到的操作 |
+| --- | --- |
+| Read the stack-up, pairs and reference layers of a new board · 讀新板的疊構、差動對與參考層 | `board_load`／`board_import`、`stackup_get`、`nets_inspect` |
+| Cut, add ports and solve a channel in one request (HFSS 3D Layout or SIwave) · 一次完成裁切、補 Port、求解 | `segment_solve_cascade` |
+| Map TDR discontinuities back to board XY and layer · TDR 不連續點對回板上位置與層別 | `tdr_run`、`channel_geometry`、`tdr_geometry_map` |
+| Passive-channel QuickEye, crosstalk curves · 被動通道 QuickEye 眼圖、串擾曲線 | `eye_quick_run`、`sparam_auto_curves` |
+| Reuse a finished job's output in supported input fields · 在支援的輸入欄位接續使用已收尾的產物 | `{job_id, artifact_id}` reference |
+
+## Getting started · 怎麼開始
+
+| # | In PCB SI or the Agent · 操作 |
+| --- | --- |
+| 1 | In the internal PCB SI build, install the optional **「Agent 連接（Beta）」** component and have Claude Code or Codex ready to use. The component bundles its Python runtime and packages. · 安裝自用版 PCB SI 時勾選「Agent 連接（Beta）」元件，並備妥 Claude Code 或 Codex。元件已內含 Python 執行環境與套件。 |
+| 2 | Tick **「啟用 Beta 功能」** (this session only). · 勾「啟用 Beta 功能」，只對本次啟動有效。 |
+| 3 | Press **「連接 Agent（Beta）」**, choose Claude Code or Codex, then **「下載設定檔」** or copy the **「新增連接指令」** and run it in PowerShell. Download the **PCB-SI-Agent Skill** and add it using your Agent client's project instructions. · 按「連接 Agent（Beta）」，選 Claude Code 或 Codex，下載設定檔或複製新增連接指令到 PowerShell 執行。下載 PCB-SI-Agent Skill，依所選 Agent 工具的專案規則放置。 |
+| 4 | Under **「Agent 工作區與放檔方式」**, copy the board file or the whole `.aedb` folder into `input`. · 在「Agent 工作區與放檔方式」把板檔或整個 `.aedb` 資料夾複製到 `input`。 |
+| 5 | Press **「開啟 Agent 模式」**. Plans are approved automatically and manual controls are locked until you leave the mode. · 按「開啟 Agent 模式」：計畫自動核准，人工操作鎖定到離開模式為止。 |
+| 6 | Ask the Agent, for example: *List supported PCB SI operations and limits without running anything.* · 在 Agent 對話輸入，例如：「列出 PCB SI 目前支援的操作與限制，先不要執行。」 |
+
+| Agent tool · Agent 工具 | Where the settings go · 設定放哪裡 |
+| --- | --- |
+| Claude Code | Place `.mcp.json` in the project root. If the file already exists, merge the `pcb-si` entry under `mcpServers`. · 將 `.mcp.json` 放到專案根目錄。已有該檔時，將 `pcb-si` 加入既有的 `mcpServers`。 |
+| Codex | Merge `pcb-si.config.toml` into `config.toml` (`[mcp_servers.pcb-si]`) · 併入 `config.toml` |
+
+The generated settings contain **no token or port**. They point to a connection file that PCB SI keeps up to date; credentials stay in per-user files, with a separate secret for Claude Code and for Codex. Keep PCB SI open with Beta enabled while the Agent works.
+
+<p class="zh" lang="zh-Hant">產生的設定**不含 token 也不含埠號**，只指向 PCB SI 維護的連線檔；憑證放在只有目前使用者能讀的檔案，Claude Code 與 Codex 各有獨立 secret。Agent 操作期間，PCB SI 要保持開啟並啟用 Beta。</p>
+
+<ManualShot file="v116-agent-01-connect.webp" alt="Header with 啟用 Beta 功能 ticked, the 連接 Agent（Beta） and 開啟 Agent 模式 buttons, and the connection panel with the Agent tool selector and download buttons" caption="Beta switch, Connect Agent panel and the Enable Agent mode button." zh="Beta 開關、「連接 Agent（Beta）」面板與「開啟 Agent 模式」按鈕。" />
+
+Other starter prompts in the panel · 面板內附的其他試用提示：
+
+- Check the current connection without starting Ansys. · 檢查目前連接狀態，不要啟動 Ansys。
+- Plan channel analysis for this workspace and list missing inputs first. · 規劃此工作區的通道分析，先列出缺少的資料。
+- List the inputs, outputs and resources. Ask me here if you need a decision. · 列出這次操作的輸入、輸出與資源。有疑問時直接在這裡問我。
+- Check progress of the submitted job and list downloadable results when it finishes. · 查詢已提交工作的進度，完成後列出可下載的結果。
+
+## Example run · 實際執行
+
+Claude Code loaded `Example_SYZ`, solved `ST_CTL`／`ST_ERROR` (reference `GND`) as one SIwave segment up to 20 GHz, then listed and downloaded the results.
+
+<p class="zh" lang="zh-Hant">Claude Code 載入 `Example_SYZ`，把 `ST_CTL`、`ST_ERROR`（參考 `GND`）整段用 SIwave 求解到 20 GHz，再列出並下載結果。</p>
+
+| Job · 工作 | Time · 耗時 | Result · 結果 |
+| --- | --- | --- |
+| `board_load` | about 30 s · 約 30 秒 | 完成，已計算 |
+| `segment_solve_cascade` (SIwave, 12 cores) | about 150 s · 約 150 秒 | Finished with four artifacts (Touchstone, provenance, channel EDB and routed lengths), marked unconfirmed with warnings. · 完成，4 件產物（Touchstone、provenance、通道 EDB、走線長度），結果標「待確認」，並附警告。 |
+
+<ManualShot file="v116-agent-02-running.webp" alt="Agent mode bar showing segment_solve_cascade · dispatch_light · running, with 停止 Agent 工作 and 離開 Agent 模式, and the job list" caption="The bar shows the operation, phase and status. You can request a stop while the job is running. Wait for cleanup before leaving Agent mode." zh="提示條顯示操作、階段與狀態。執行中可要求停止，等工作收尾後再離開 Agent 模式。" />
+
+<ManualShot file="v116-agent-03-history.webp" alt="Agent job history: segment_solve_cascade finished as 待確認 with 4 artifacts and warnings; board_load finished as 已計算" caption="Job history: approval source, status, result validity, artifacts and warnings." zh="Agent 工作紀錄：核准來源、狀態、結果判定、產物件數與警告。" />
+
+<ManualShot file="v116-agent-04-main-sync.webp" alt="Main window synced from the Agent job: ST_CTL and ST_ERROR as signals, GND as reference, the whole channel as one SIwave segment, and the log reporting the exported Touchstone" caption="The main window follows the Agent job — nets, segment view and log." zh="主畫面同步顯示 Agent 工作的網路、分段與日誌。" />
+
+<ManualShot file="v116-agent-05-claude-code.webp" alt="Claude Code calling pcbsi_job_status, pcbsi_results and pcbsi_download, then listing four artifacts with SHA-256 prefixes" caption="Claude Code tool calls and artifact list with SHA-256 prefixes, excerpted from the session log." zh="Claude Code 的工具呼叫與產物清單，顯示 SHA-256 前綴。畫面取自執行紀錄節錄。" />
+
+Screenshots use the bundled Example_SYZ board. Local paths are masked. · <span class="zh">截圖使用工具內附的 Example_SYZ 範例板，本機路徑已遮蔽。</span>
+
+## What the Agent can call · 能做什麼
+
+Eight general tools · 8 個通用工具：
+
+| Tool · 工具 | Purpose · 用途 |
+| --- | --- |
+| `pcbsi_capabilities` | Beta state, operations and workspace ID; does not start AEDT · 查 Beta 狀態、可用操作與工作區，不啟動 AEDT |
+| `pcbsi_operation_schema` | Input schema of one operation · 查單一操作的輸入規格 |
+| `pcbsi_plan` | Create and pre-check a plan (input SHA-256, resolved settings, resources) · 建立並預檢計畫 |
+| `pcbsi_submit` | Submit an approved plan with an idempotency key · 以 idempotency key 提交已核准計畫 |
+| `pcbsi_job_status` | Status, phase, clean-up and resource wait · 狀態、階段、收尾與資源等待 |
+| `pcbsi_cancel` | Ask PCB SI to stop the job gracefully · 請產品正常停止工作 |
+| `pcbsi_results` | Validity, warnings and artifact index (kind, size, SHA-256) · 判定、警告與產物索引 |
+| `pcbsi_download` | Download after owner, size and SHA-256 checks · 核對擁有者、大小與 SHA-256 後下載 |
+
+Each operation also has a named plan tool, `pcbsi_plan_<operation>` — 160 operations in v1.1.6 · 每項操作另有具名計畫工具，v1.1.6 共 160 項：
+
+| Group · 分組 | Examples · 例 |
+| --- | --- |
+| Board · 載板 | `board_load`, `board_import`, `board_preview`, `cleanup_run`, `revision_compare` |
+| Stack-up · 疊構 | `stackup_get`, `stackup_compare`, `stackup_apply`, `backdrill_analyze` |
+| Nets · 網路 | `nets_inspect`, `nets_classify`, `reference_suggest`, `groups_suggest` |
+| Cutout · 裁切 | `cutout_preflight`, `cutout_boundary`, `cutout_run`, `cutout_with_ports` |
+| Ports, segmentation and solving · Port、分段與求解 | `ports_setup`, `ports_audit`, `segment_run`, `segment_solve_cascade`, `workflow_schedule_run` |
+| S-parameters · S 參數 | `cascade_current`, `sparam_plot`, `sparam_auto_curves`, `sparam_export_touchstone`, `compliance_judge` |
+| TDR | `tdr_run`, `tdr_map`, `tdr_geometry_map`, `measured_tdr_analyze`, `q2d_run` |
+| Eye diagram · 眼圖 | `eye_quick_run`, `eye_ibis_run`, `eye_ami_run`, `eye_multi_run`, `ddr_run` |
+| Results and evidence · 結果與證據 | `channel_evidence`, `channel_geometry`, `workflow_report_build` |
+| Status and wrap-up · 狀態與收尾 | `pcbsi_job_status`, `pcbsi_cancel`, plus **「停止 Agent 工作」／「離開 Agent 模式」** in PCB SI |
+
+## Why it helps · 特點與好處
+
+| Feature · 特點 | What it means · 說明 |
+| --- | --- |
+| PCB SI owns AEDT · 產品自己管 AEDT | PCB SI starts AEDT when needed and closes only what it started: save, quit, then confirm the process has exited. An AEDT it did not start is only detached. If clean-up cannot be confirmed the job stays `cleanup_pending`; nothing is force-killed. · 需要時由產品啟動 AEDT，只關自己開的：存檔、結束，再確認程序已退出；不是自己開的只解除連線。收尾未確認就標 `cleanup_pending`，不強制結束程序。 |
+| Evidence with SHA-256 · 結果附證據 | Plans record the SHA-256 of every input; results list each artifact with size and SHA-256; downloads are checked again before writing. A matching hash does not mean the simulation is correct. · 計畫記錄每項輸入的 SHA-256，產物附大小與 SHA-256，下載寫檔前再核一次。雜湊相符不代表模擬正確。 |
+| Honest result labels · 結果判定不美化 | Each result is labelled computed, verified, existing evidence, external unverified, unconfirmed or partial, and warnings are passed to the Agent. · 結果分已計算、已驗證、既有證據、外部未驗證、待確認、部分結果，警告一併交給 Agent。 |
+| Error codes with a next step · 錯誤碼附下一步 | Failures return a stable code, Chinese and English messages, whether to retry, and a `next_action` where one applies. · 失敗回傳固定錯誤碼、中英文說明、可否重試，適用時附 `next_action`。 |
+| Cancel or recover a submission · 取消工作或查回提交結果 | After a submission timeout, call `pcbsi_submit` with the original plan ID and idempotency key to recover the job without starting another solve. After cancelling, wait for cleanup before planning a rerun. Closing the Agent leaves the solve running. Plans expire after 30 minutes. · 提交逾時時，以原計畫 ID 和同一 idempotency key 呼叫 `pcbsi_submit` 查回工作，避免重複求解。取消後等收尾，再規劃重跑。關掉 Agent 時，求解仍會繼續。計畫 30 分鐘到期。 |
+| One job at a time · 一次一個工作 | Agent jobs and manual work never overlap; manual controls are locked while Agent mode is on. · Agent 工作與人工操作不會重疊；Agent 模式中鎖住人工操作。 |
+| Workspace boundaries · 工作區範圍 | The MCP adapter connects to PCB SI at `127.0.0.1`. Inputs come from the workspace `input` folder. Supported fields can reference artifacts from jobs that finished successfully and completed cleanup in the same workspace and Agent-mode session. Outputs go to a new folder. · MCP adapter 透過 `127.0.0.1` 連到 PCB SI。輸入來自工作區的 `input`。支援產物參照的欄位可使用同工作區、同一次 Agent 模式內已成功收尾的產物。輸出寫入新資料夾。 |
+| Fixed solve rules · 固定求解規則 | Three-segment frequency sweep and 12 cores by default; arbitrary sweep settings are not accepted. · 預設三段式掃頻、12 cores，不接受任意掃頻設定。 |
+
+## Limits and status · 限制與狀態
+
+| Item · 項目 | Status · 狀態 |
+| --- | --- |
+| Tier · 分級 | Beta (limited validation), v1.1.6 · Beta（驗證案例較少） |
+| Availability · 開放範圍 | In-house only; not included in the trial or the standard licensed build · 目前自用，未開放於試用版與一般授權版 |
+| Agent tools · Agent 工具 | Claude Code and Codex only · 只支援 Claude Code 與 Codex |
+| Environment · 環境 | Windows, Ansys Electronics Desktop 2026 R1; the Agent may start AEDT and use an Ansys licence · Windows、AEDT 2026 R1；Agent 可能自動開啟 AEDT 並占用授權 |
+| Each session · 每次啟動 | Beta and Agent mode start switched off and must be enabled in PCB SI · Beta 與 Agent 模式每次啟動都是關閉，要在 PCB SI 畫面開啟 |
+| Progress · 進度 | Long jobs report phase and status, not a percentage · 長工作只回報階段與狀態，沒有百分比 |

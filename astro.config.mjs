@@ -64,6 +64,7 @@ export default defineConfig({
             chapter('TDR 阻抗定位', '11-tdr--tdr-阻抗定位', 'tdr', 'result'),
             chapter('HTML 報告', '12-html-report--一鍵-html-報告', 'report', 'result'),
             chapter('支援包', 'support-package--支援包', 'none'),
+            { label: 'Agent 模式（Beta）', link: '/tools/pcb-si/agent-mode/' },
           ],
         },
         { label: '操作影片', link: '/tools/pcb-si/videos/' },

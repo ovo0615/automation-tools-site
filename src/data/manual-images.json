@@ -148,5 +148,30 @@
     "width": 664,
     "height": 428,
     "density": 2
+  },
+  "v116-agent-01-connect.webp": {
+    "width": 960,
+    "height": 249,
+    "density": 1.9094
+  },
+  "v116-agent-02-running.webp": {
+    "width": 960,
+    "height": 233,
+    "density": 1.9094
+  },
+  "v116-agent-03-history.webp": {
+    "width": 960,
+    "height": 280,
+    "density": 1.9094
+  },
+  "v116-agent-04-main-sync.webp": {
+    "width": 960,
+    "height": 504,
+    "density": 1.9094
+  },
+  "v116-agent-05-claude-code.webp": {
+    "width": 960,
+    "height": 484,
+    "density": 1.9125
   }
 }

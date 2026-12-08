@@ -62,3 +62,34 @@ test('TDR section uses v1.1.1 results and links its video', () => {
   // v1.0.4 讀值、B 法與介電常數欄已在 v1.1.0 移除（#0269／EP23 v04 禁用清單）。
   assert.doesNotMatch(s, /70\.27|75\.32|B 法|method B|介電常數|dielectric constant/i);
 });
+
+// Agent 模式介紹頁：只自用、未開放於試用版（Jeff 2026-11-18／2026-12-08 決定）；只寫產品支援的 Claude Code 與 Codex。
+const agentPath = 'src/content/docs/tools/pcb-si/agent-mode.mdx';
+
+test('agent mode page states Beta, not in the trial, and how to ask', () => {
+  assert.ok(existsSync(new URL(agentPath, root)), `missing ${agentPath}`);
+  const page = read(agentPath);
+  assert.match(page, /Beta/);
+  assert.match(page, /目前未開放於試用版/);
+  assert.match(page, /not included in the trial/i);
+  assert.match(page, /有需求請聯絡/);
+  assert.match(page, /<Link to="\/tools\/pcb-si\/support\/"/);
+  // 產品只產生 Claude Code 與 Codex 的設定；不得寫成已可下載使用。
+  assert.doesNotMatch(page, /Claude Desktop/);
+  assert.doesNotMatch(page, /<GetTool|立即下載|download now/i);
+});
+
+test('agent mode screenshots exist, have dimensions and are approved', () => {
+  const page = read(agentPath);
+  const files = [...page.matchAll(/<ManualShot file="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(files.length >= 4, 'expected at least four screenshots');
+  for (const file of files) {
+    assert.ok(manualImages[file], `manual-images.json lacks ${file}`);
+    assert.ok(existsSync(new URL(`public/manual/pcb-si/${file}`, root)), `missing image ${file}`);
+    assert.ok(policy.approvedImages.includes(`${base}/manual/pcb-si/${file}`), `policy lacks ${file}`);
+  }
+});
+
+test('sidebar links the agent mode page', () => {
+  assert.match(read('astro.config.mjs'), /link: '\/tools\/pcb-si\/agent-mode\/'/);
+});
