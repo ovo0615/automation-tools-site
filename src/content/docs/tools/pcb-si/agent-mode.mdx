@@ -31,9 +31,9 @@ Agent mode lets **Claude Code** or **Codex** operate PCB SI through a local MCP 
 | # | In PCB SI or the Agent · 操作 |
 | --- | --- |
 | 1 | In the internal PCB SI build, install the optional **「Agent 連接（Beta）」** component and have Claude Code or Codex ready to use. The component bundles its Python runtime and packages. · 安裝自用版 PCB SI 時勾選「Agent 連接（Beta）」元件，並備妥 Claude Code 或 Codex。元件已內含 Python 執行環境與套件。 |
-| 2 | Tick **「啟用 Beta 功能」** (this session only). · 勾「啟用 Beta 功能」，只對本次啟動有效。 |
+| 2 | Tick **「啟用 Beta 功能」** and select **「開始」**. Beta is enabled for this session. · 勾「啟用 Beta 功能」後按「開始」。Beta 只對本次啟動有效。 |
 | 3 | Press **「連接 Agent（Beta）」**, choose Claude Code or Codex, then **「下載設定檔」** or copy the **「新增連接指令」** and run it in PowerShell. Download the **PCB-SI-Agent Skill** and add it using your Agent client's project instructions. · 按「連接 Agent（Beta）」，選 Claude Code 或 Codex，下載設定檔或複製新增連接指令到 PowerShell 執行。下載 PCB-SI-Agent Skill，依所選 Agent 工具的專案規則放置。 |
-| 4 | Under **「Agent 工作區與放檔方式」**, copy the board file or the whole `.aedb` folder into `input`. · 在「Agent 工作區與放檔方式」把板檔或整個 `.aedb` 資料夾複製到 `input`。 |
+| 4 | To analyze a board, copy the board file or the whole `.aedb` folder into `input` under **「Agent 工作區與放檔方式」**. · 要分析板子時，在「Agent 工作區與放檔方式」把板檔或整個 `.aedb` 資料夾複製到 `input`。 |
 | 5 | Press **「開啟 Agent 模式」**. Plans are approved automatically and manual controls are locked until you leave the mode. · 按「開啟 Agent 模式」：計畫自動核准，人工操作鎖定到離開模式為止。 |
 | 6 | Ask the Agent, for example: *List supported PCB SI operations and limits without running anything.* · 在 Agent 對話輸入，例如：「列出 PCB SI 目前支援的操作與限制，先不要執行。」 |
 
@@ -42,9 +42,9 @@ Agent mode lets **Claude Code** or **Codex** operate PCB SI through a local MCP 
 | Claude Code | Place `.mcp.json` in the project root. If the file already exists, merge the `pcb-si` entry under `mcpServers`. · 將 `.mcp.json` 放到專案根目錄。已有該檔時，將 `pcb-si` 加入既有的 `mcpServers`。 |
 | Codex | Merge `pcb-si.config.toml` into `config.toml` (`[mcp_servers.pcb-si]`) · 併入 `config.toml` |
 
-The generated settings contain **no token or port**. They point to a connection file that PCB SI keeps up to date; credentials stay in per-user files, with a separate secret for Claude Code and for Codex. Keep PCB SI open with Beta enabled while the Agent works.
+The generated settings point to a connection file that PCB SI keeps up to date. They contain **no token or port**. Credentials stay in access-controlled local files, with a separate secret for each client. Keep PCB SI open with Beta enabled while the Agent works.
 
-<p class="zh" lang="zh-Hant">產生的設定**不含 token 也不含埠號**，只指向 PCB SI 維護的連線檔；憑證放在只有目前使用者能讀的檔案，Claude Code 與 Codex 各有獨立 secret。Agent 操作期間，PCB SI 要保持開啟並啟用 Beta。</p>
+<p class="zh" lang="zh-Hant">產生的設定**不含 token 或埠號**，只指向 PCB SI 維護的連線檔。憑證存放在有存取權限控管的本機檔案，Claude Code 與 Codex 各有獨立憑證。Agent 操作期間，PCB SI 要保持開啟並啟用 Beta。</p>
 
 <ManualShot file="v116-agent-01-connect.webp" alt="Header with 啟用 Beta 功能 ticked, the 連接 Agent（Beta） and 開啟 Agent 模式 buttons, and the connection panel with the Agent tool selector and download buttons" caption="Beta switch, Connect Agent panel and the Enable Agent mode button." zh="Beta 開關、「連接 Agent（Beta）」面板與「開啟 Agent 模式」按鈕。" />
 
@@ -57,9 +57,9 @@ Other starter prompts in the panel · 面板內附的其他試用提示：
 
 ## Example run · 實際執行
 
-Claude Code loaded `Example_SYZ`, solved `ST_CTL`／`ST_ERROR` (reference `GND`) as one SIwave segment up to 20 GHz, then listed and downloaded the results.
+Claude Code loaded `Example_SYZ`, solved `ST_CTL`／`ST_ERROR` (reference `GND`) as one SIwave segment up to 20 GHz, then listed the artifacts and downloaded the Touchstone file.
 
-<p class="zh" lang="zh-Hant">Claude Code 載入 `Example_SYZ`，把 `ST_CTL`、`ST_ERROR`（參考 `GND`）整段用 SIwave 求解到 20 GHz，再列出並下載結果。</p>
+<p class="zh" lang="zh-Hant">Claude Code 載入 `Example_SYZ`，把 `ST_CTL`、`ST_ERROR`（參考 `GND`）整段用 SIwave 求解到 20 GHz，再列出產物並下載 Touchstone 檔。</p>
 
 | Job · 工作 | Time · 耗時 | Result · 結果 |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Eight general tools · 8 個通用工具：
 | `pcbsi_results` | Validity, warnings and artifact index (kind, size, SHA-256) · 判定、警告與產物索引 |
 | `pcbsi_download` | Download after owner, size and SHA-256 checks · 核對擁有者、大小與 SHA-256 後下載 |
 
-Each operation also has a named plan tool, `pcbsi_plan_<operation>` — 160 operations in v1.1.6 · 每項操作另有具名計畫工具，v1.1.6 共 160 項：
+Each operation also has a named plan tool, `pcbsi_plan_<operation>`. · 每項操作另有具名計畫工具 `pcbsi_plan_<operation>`。
 
 | Group · 分組 | Examples · 例 |
 | --- | --- |
@@ -110,8 +110,8 @@ Each operation also has a named plan tool, `pcbsi_plan_<operation>` — 160 oper
 
 | Feature · 特點 | What it means · 說明 |
 | --- | --- |
-| PCB SI owns AEDT · 產品自己管 AEDT | PCB SI starts AEDT when needed and closes only what it started: save, quit, then confirm the process has exited. An AEDT it did not start is only detached. If clean-up cannot be confirmed the job stays `cleanup_pending`; nothing is force-killed. · 需要時由產品啟動 AEDT，只關自己開的：存檔、結束，再確認程序已退出；不是自己開的只解除連線。收尾未確認就標 `cleanup_pending`，不強制結束程序。 |
-| Evidence with SHA-256 · 結果附證據 | Plans record the SHA-256 of every input; results list each artifact with size and SHA-256; downloads are checked again before writing. A matching hash does not mean the simulation is correct. · 計畫記錄每項輸入的 SHA-256，產物附大小與 SHA-256，下載寫檔前再核一次。雜湊相符不代表模擬正確。 |
+| PCB SI owns AEDT · 產品自己管 AEDT | PCB SI starts AEDT when needed and closes the instances it starts. The job reports `cleanup_pending` when cleanup has yet to be confirmed. · 需要時由產品啟動 AEDT，並負責關閉自己啟動的程序。尚未確認收尾時，工作會標為 `cleanup_pending`。 |
+| Evidence with SHA-256 · 結果附證據 | Plans record input hashes. Results list each artifact with its size and SHA-256. Downloads are made available after both checks pass. · 計畫記錄輸入的 SHA-256，產物附大小與 SHA-256。下載通過大小與雜湊檢查後才會保留檔案。 |
 | Honest result labels · 結果判定不美化 | Each result is labelled computed, verified, existing evidence, external unverified, unconfirmed or partial, and warnings are passed to the Agent. · 結果分已計算、已驗證、既有證據、外部未驗證、待確認、部分結果，警告一併交給 Agent。 |
 | Error codes with a next step · 錯誤碼附下一步 | Failures return a stable code, Chinese and English messages, whether to retry, and a `next_action` where one applies. · 失敗回傳固定錯誤碼、中英文說明、可否重試，適用時附 `next_action`。 |
 | Cancel or recover a submission · 取消工作或查回提交結果 | After a submission timeout, call `pcbsi_submit` with the original plan ID and idempotency key to recover the job without starting another solve. After cancelling, wait for cleanup before planning a rerun. Closing the Agent leaves the solve running. Plans expire after 30 minutes. · 提交逾時時，以原計畫 ID 和同一 idempotency key 呼叫 `pcbsi_submit` 查回工作，避免重複求解。取消後等收尾，再規劃重跑。關掉 Agent 時，求解仍會繼續。計畫 30 分鐘到期。 |
